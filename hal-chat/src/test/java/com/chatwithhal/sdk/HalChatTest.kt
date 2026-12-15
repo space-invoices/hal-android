@@ -21,6 +21,16 @@ internal class DirectExecutor : AbstractExecutorService() {
 }
 
 class HalChatTest {
+    @Test fun explicitContextIsBoundedAndResettable() {
+        ChatContext.screen("Checkout")
+        ChatContext.attributes(mapOf("plan" to "pro", "nested" to listOf(1), "long" to "x".repeat(129)))
+        assertEquals("Checkout", ChatContext.explicit().getString("currentScreen"))
+        assertEquals(1, ChatContext.explicit().getJSONObject("customAttributes").length())
+        ChatContext.clear()
+        assertEquals(0, ChatContext.explicit().length())
+        assertFalse(HalConfiguration("test", automaticContext = false).automaticContext)
+    }
+
     @Test
     fun chatUrlCarriesProjectVisitorLocaleAndTheme() {
         val configuration = HalConfiguration("proj 1", "http://10.0.2.2:8001/", "de", HalTheme.DARK)

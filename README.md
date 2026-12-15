@@ -29,7 +29,7 @@ Then the dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.space-invoices:hal-android:0.1.0")
+    implementation("com.github.space-invoices:hal-android:0.2.0")
 }
 ```
 
@@ -108,3 +108,40 @@ adb shell setprop debug.hal.project <your project id>
 ## License
 
 MIT
+
+## Chat context and privacy disclosures
+
+Starting with 0.2.0, opening chat sends technical details to HAL for support.
+Visitor messages (including attachments) also store a snapshot. These details
+are associated with the chat visitor and may be seen by support staff and
+authorized integrations. Include them in your store disclosures as appropriate.
+
+- Platform, OS version, device model and WebView flag.
+- App display name, bundle ID or package name, app version and build, HAL SDK version.
+- Locale, time zone, screen width and height in pixels, display scale and dark mode.
+- Network type when available (Wi-Fi, cellular, Ethernet or other). No network name.
+
+Android reports Build.MODEL. Network type is available only when the host already has network state access. The SDK adds no permission for it.
+
+Set `automaticContext` to false to disable automatic diagnostics. Explicit
+attributes and screen names still work. Chat still uses its visitor ID and
+language settings. This does not erase previously sent data.
+
+```kotlin
+HalChat.configure(context, "your-project-id", automaticContext = false)
+HalChat.setCustomAttributes(mapOf("plan" to "pro", "cartSize" to 3))
+HalChat.setCurrentScreen("Checkout")
+```
+
+Set these values after configuration. Each call replaces the respective value.
+Use an empty map to clear attributes and `null` to clear the screen. Reset on logout.
+HAL samples the last screen at open and send. It never inspects the view tree or
+logs each navigation. Use a static label up to 128 UTF-16 units, without URLs,
+query strings or personal details.
+
+Supply at most 20 attributes, 4 KiB total as UTF-8 JSON. Keys start with an
+ASCII letter and contain up to 40 letters, digits, underscores or hyphens.
+Values are booleans, finite numbers or strings up to 128 UTF-16 units.
+Invalid entries are ignored and oversized maps are dropped. Never pass secrets,
+personal data, advertising IDs, contact data or precise location. HAL does not
+collect these automatically or add IP addresses to chat context.

@@ -80,6 +80,7 @@ class HalChatActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (active?.get() === this) active = null
         handler.removeCallbacks(loadTimeout)
         fileCallback?.onReceiveValue(null)
         fileCallback = null
@@ -181,6 +182,8 @@ class HalChatActivity : Activity() {
     private fun becomeReady() {
         if (isReady) return
         isReady = true
+        active = java.lang.ref.WeakReference(this)
+        syncContext(true)
         handler.removeCallbacks(loadTimeout)
         spinner.visibility = View.GONE
         webView.animate().alpha(1f).setDuration(150).start()
@@ -191,6 +194,13 @@ class HalChatActivity : Activity() {
             article != null -> evaluate("window.HalWidget.openArticle(${jsString(article)})")
             message != null -> evaluate("window.HalWidget.showNewMessage(${jsString(message)})")
         }
+    }
+
+    internal fun syncContext(opening: Boolean) {
+        if (!isReady || webView.url != chatUrl || HalChat.chatUrl() != chatUrl) return
+        val automatic = HalChat.configuration?.automaticContext == true
+        val values = if (automatic) ChatContext.collect(this) else ChatContext.explicit()
+        evaluate("window.HalWidget._setNativeContext?.(JSON.parse(${jsString(values.toString())}),$automatic,$opening)")
     }
 
     private fun evaluate(script: String) {
@@ -346,6 +356,7 @@ class HalChatActivity : Activity() {
     }
 
     internal companion object {
+        internal var active: java.lang.ref.WeakReference<HalChatActivity>? = null
         const val EXTRA_MESSAGE = "com.chatwithhal.sdk.MESSAGE"
         const val EXTRA_ARTICLE = "com.chatwithhal.sdk.ARTICLE"
         private const val REQUEST_FILE = 0x4841

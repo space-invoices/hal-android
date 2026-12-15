@@ -51,6 +51,7 @@ object HalChat {
     @JvmStatic
     fun configure(context: Context, configuration: HalConfiguration) {
         val existing = state
+        if (existing?.configuration != configuration) ChatContext.clear()
         val visitors = existing?.visitors
             ?: VisitorStore(context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE))
         state = State(configuration, visitors, existing?.client ?: HalApiClient(visitors))
@@ -71,7 +72,18 @@ object HalChat {
         serverUrl: String = HalConfiguration.DEFAULT_SERVER_URL,
         locale: String? = null,
         theme: HalTheme? = null,
-    ) = configure(context, HalConfiguration(projectId, serverUrl, locale, theme))
+        automaticContext: Boolean = true,
+    ) = configure(context, HalConfiguration(projectId, serverUrl, locale, theme, automaticContext = automaticContext))
+
+    @JvmStatic fun setCurrentScreen(name: String?) {
+        ChatContext.screen(name)
+        main.post { HalChatActivity.active?.get()?.syncContext(false) }
+    }
+
+    @JvmStatic fun setCustomAttributes(values: Map<String, *>) {
+        ChatContext.attributes(values)
+        main.post { HalChatActivity.active?.get()?.syncContext(false) }
+    }
 
     /** The id this device chats as. Stable until [reset]. */
     @JvmStatic
@@ -124,6 +136,7 @@ object HalChat {
     @JvmOverloads
     fun reset(callback: (() -> Unit)? = null) {
         val current = state ?: return
+        ChatContext.clear()
         current.client.afterPending {
             current.visitors.reset(current.configuration.projectId)
             main.post {

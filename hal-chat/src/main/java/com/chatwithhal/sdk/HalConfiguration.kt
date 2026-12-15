@@ -28,6 +28,7 @@ data class HalConfiguration @JvmOverloads constructor(
     val locale: String? = null,
     val theme: HalTheme? = null,
     val unreadRefreshSeconds: Long = 60,
+    val automaticContext: Boolean = true,
 ) {
     internal val baseUrl: String get() = serverUrl.trimEnd('/')
 
@@ -37,6 +38,7 @@ data class HalConfiguration @JvmOverloads constructor(
             add("project_id" to projectId)
             add("visitor_id" to visitorId)
             locale?.let { add("locale" to it) }
+            if (!automaticContext) add("automatic_context" to "false")
             theme?.let { add("theme" to it.value) }
         }.joinToString("&") { (name, value) -> "$name=${encode(value)}" }
         return "$baseUrl/mobile-sdk/chat?$query"

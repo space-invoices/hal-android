@@ -11,7 +11,9 @@ android {
     namespace = "com.chatwithhal.sdk"
     compileSdk = 36
 
+    buildFeatures { buildConfig = true }
     defaultConfig {
+        buildConfigField("String", "HAL_VERSION", "\"${project.version}\"")
         minSdk = 24
         consumerProguardFiles("consumer-rules.pro")
     }
